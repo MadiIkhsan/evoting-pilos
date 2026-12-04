@@ -171,14 +171,11 @@
     <!-- 1. LAYAR PEMINDAI BARCODE REAL-TIME -->
     <section id="screen-scanner" class="flex flex-col w-full gap-space-xl py-space-lg">
       <div class="flex flex-col items-center justify-center w-full pt-space-md gap-4">
-        <!-- Kotak Pemindai Live Kamera -->
         <div id="viewfinder" role="button" tabindex="0" aria-label="Area Pemindai Kamera"
           class="relative w-full max-w-[280px] aspect-square rounded-[28px] bg-surface-container-lowest shadow-[0_12px_32px_-8px_rgba(89,77,179,0.14)] overflow-hidden flex items-center justify-center cursor-pointer">
           
-          <!-- Live Video Stream -->
           <video id="camera-preview" class="hidden absolute inset-0 w-full h-full object-cover" playsinline muted></video>
 
-          <!-- Overlay Bingkai Pemindai -->
           <div id="viewfinder-tint" class="absolute inset-0 bg-gradient-to-br from-primary-fixed/20 via-transparent to-secondary-fixed/15 pointer-events-none z-10"></div>
           <div class="relative w-48 h-48 flex items-center justify-center pointer-events-none z-10">
             <svg class="absolute inset-0 w-full h-full text-primary-fixed-dim drop-shadow" fill="none" viewBox="0 0 192 192" xmlns="http://www.w3.org/2000/svg">
@@ -192,7 +189,6 @@
           </div>
         </div>
 
-        <!-- Tombol Kontrol Kamera -->
         <button id="open-camera-btn" type="button"
           class="px-5 py-2.5 rounded-full bg-primary-fixed text-on-primary-fixed font-label-md text-label-md hover:bg-primary-fixed-dim active:scale-95 transition-all flex items-center gap-2 cursor-pointer shadow-sm">
           <span id="open-camera-icon" class="material-symbols-outlined text-[18px]">photo_camera</span>
@@ -232,7 +228,7 @@
       </div>
     </section>
 
-    <!-- 3. LAYAR TERIMA KASIH (OTOMATIS TERTUTUP DALAM 3 DETIK) -->
+    <!-- 3. LAYAR TERIMA KASIH -->
     <section id="screen-thankyou" class="hidden flex flex-col w-full items-center justify-center text-center py-20 px-4">
       <div id="thank-you-badge" class="relative flex items-center justify-center transition-transform duration-500 ease-out scale-95 opacity-0">
         <span class="absolute -top-2 -right-3 w-3.5 h-3.5 rounded-full bg-secondary-fixed animate-bounce"></span>
@@ -285,6 +281,11 @@
   </div>
 
   <script>
+    // =========================================================================
+    // TEMPELKAN URL WEB APP GOOGLE APPS SCRIPT (/exec) ANDA DI BAWAH INI:
+    // =========================================================================
+    const GAS_API_URL = "https://script.google.com/macros/s/GANTI_DENGAN_ID_DEPLOYMENT_ANDA/exec";
+
     (function () {
       const state = {
         kodePemilih: "",
@@ -338,7 +339,6 @@
       const nextVoterBtn = document.getElementById("next-voter-btn");
       const nextVoterLabel = document.getElementById("next-voter-label");
 
-      // Inisialisasi ZXing Live Reader
       if (window.ZXing && window.ZXing.BrowserMultiFormatReader) {
         try {
           state.zxingReader = new window.ZXing.BrowserMultiFormatReader();
@@ -347,7 +347,6 @@
         }
       }
 
-      // Bunyi beep halus saat barcode berhasil terbaca
       function playScanBeep() {
         try {
           const AudioCtx = window.AudioContext || window.webkitAudioContext;
@@ -366,7 +365,6 @@
         } catch (e) {}
       }
 
-      // Animasi garis pemindai
       let movingDown = true;
       setInterval(() => {
         if (!beam) return;
@@ -374,7 +372,6 @@
         movingDown = !movingDown;
       }, 1100);
 
-      // Mulai pemindaian kamera real-time
       async function startLiveCamera() {
         if (state.isCameraActive) return;
 
@@ -402,9 +399,7 @@
           await state.zxingReader.decodeFromConstraints(
             {
               audio: false,
-              video: {
-                facingMode: { ideal: "environment" }
-              }
+              video: { facingMode: { ideal: "environment" } }
             },
             cameraPreview,
             (result, err) => {
@@ -413,7 +408,6 @@
               const scannedCode = String(result.getText() || "").trim();
               if (!scannedCode) return;
 
-              // Cegah pemindaian berulang pada barcode tidak valid dalam 2.5 detik
               const now = Date.now();
               if (
                 scannedCode === state.lastRejectedCode &&
@@ -438,17 +432,14 @@
           } else if (errName === "NotFoundError") {
             showError("Kamera tidak ditemukan pada perangkat ini.");
           } else {
-            showError("Gagal mengakses kamera. Pastikan Web App dibuka lewat tautan resmi.");
+            showError("Gagal mengakses kamera. Pastikan halaman dibuka melalui HTTPS.");
           }
         }
       }
 
-      // Hentikan kamera real-time
       function stopLiveCamera() {
         if (state.zxingReader) {
-          try {
-            state.zxingReader.reset();
-          } catch (e) {}
+          try { state.zxingReader.reset(); } catch (e) {}
         }
         state.isCameraActive = false;
         cameraPreview.classList.add("hidden");
@@ -465,7 +456,6 @@
         splashScreen.classList.add("hide");
         setTimeout(() => {
           splashScreen.remove();
-          // Otomatis aktifkan kamera pemindai setelah splash selesai
           startLiveCamera();
         }, 700);
       }
@@ -570,7 +560,7 @@
         return el;
       }
 
-      window.renderKandidat = function (kandidatData) {
+      function renderKandidat(kandidatData) {
         state.kandidatList = Array.isArray(kandidatData) ? kandidatData : [];
         candidateListEl.innerHTML = "";
 
@@ -645,9 +635,9 @@
           card.appendChild(btn);
           candidateListEl.appendChild(card);
         });
-      };
+      }
 
-      window.handleValidasi = function (res) {
+      function handleValidasi(res) {
         setValidationLoading(false);
         state.isProcessingScan = false;
 
@@ -657,7 +647,6 @@
           state.siswa = res;
           voterNameDisplay.textContent = res.nama || "-";
           voterClassDisplay.textContent = res.kelas || "-";
-          // Matikan kamera saat masuk halaman pemilihan kandidat
           stopLiveCamera();
           showScreen("voting");
         } else {
@@ -666,9 +655,9 @@
           const pesanError = (res && (res.pesan || res.message)) || "Kode pemilih tidak valid atau sudah digunakan.";
           showError(pesanError);
         }
-      };
+      }
 
-      window.handleSelesai = function (res) {
+      function handleSelesai(res) {
         state.isSubmitting = false;
         confirmSubmitBtn.disabled = false;
         confirmSubmitBtn.textContent = "Ya, Pilih";
@@ -684,37 +673,41 @@
           const pesanError = (res && (res.pesan || res.message)) || "Gagal menyimpan suara. Silakan coba lagi.";
           showError(pesanError);
         }
-      };
+      }
 
-      function submitBarcode(rawCode) {
+      function isApiConfigured() {
+        return GAS_API_URL && !GAS_API_URL.includes("GANTI_DENGAN_ID_DEPLOYMENT_ANDA");
+      }
+
+      async function submitBarcode(rawCode) {
         const kode = String(rawCode || "").trim();
         if (!kode) {
           voterInput.focus();
           showError("Masukkan kode pemilih terlebih dahulu.");
           return;
         }
+        if (!isApiConfigured()) {
+          showError("URL API Google Apps Script belum diatur di file index.html.");
+          return;
+        }
         if (state.isProcessingScan) return;
+
         state.isProcessingScan = true;
         state.kodePemilih = kode;
         voterInput.value = kode;
         showError("");
         setValidationLoading(true);
 
-        if (typeof google === "undefined" || !google.script) {
+        try {
+          const url = GAS_API_URL + "?action=cekBarcode&kode=" + encodeURIComponent(kode);
+          const response = await fetch(url);
+          const data = await response.json();
+          handleValidasi(data);
+        } catch (err) {
           setValidationLoading(false);
           state.isProcessingScan = false;
-          showError("Koneksi Google Apps Script tidak tersedia. Buka lewat tautan Web App resmi.");
-          return;
+          showError("Gagal terhubung ke server Spreadsheet: " + err.message);
         }
-
-        google.script.run
-          .withSuccessHandler(window.handleValidasi)
-          .withFailureHandler(function (err) {
-            setValidationLoading(false);
-            state.isProcessingScan = false;
-            showError("Gagal terhubung ke Spreadsheet: " + (err && err.message ? err.message : err));
-          })
-          .cekBarcode(kode);
       }
 
       function openConfirmDialog(candidate) {
@@ -729,24 +722,36 @@
         confirmModal.classList.add("hidden");
       });
 
-      confirmSubmitBtn.addEventListener("click", function () {
+      confirmSubmitBtn.addEventListener("click", async function () {
         if (!state.selectedCandidate || state.isSubmitting) return;
         state.isSubmitting = true;
         confirmSubmitBtn.disabled = true;
         confirmCancelBtn.disabled = true;
         confirmSubmitBtn.textContent = "Menyimpan...";
 
-        google.script.run
-          .withSuccessHandler(window.handleSelesai)
-          .withFailureHandler(function (err) {
-            state.isSubmitting = false;
-            confirmSubmitBtn.disabled = false;
-            confirmCancelBtn.disabled = false;
-            confirmSubmitBtn.textContent = "Ya, Pilih";
-            confirmModal.classList.add("hidden");
-            showError("Gagal menyimpan suara: " + (err && err.message ? err.message : err));
-          })
-          .simpanSuara(state.kodePemilih, state.selectedCandidate.rawNoUrut);
+        try {
+          // Menggunakan text/plain agar terhindar dari CORS preflight browser
+          const response = await fetch(GAS_API_URL, {
+            method: "POST",
+            headers: {
+              "Content-Type": "text/plain;charset=utf-8"
+            },
+            body: JSON.stringify({
+              action: "simpanSuara",
+              kode: state.kodePemilih,
+              noUrut: state.selectedCandidate.rawNoUrut
+            })
+          });
+          const data = await response.json();
+          handleSelesai(data);
+        } catch (err) {
+          state.isSubmitting = false;
+          confirmSubmitBtn.disabled = false;
+          confirmCancelBtn.disabled = false;
+          confirmSubmitBtn.textContent = "Ya, Pilih";
+          confirmModal.classList.add("hidden");
+          showError("Gagal menyimpan suara: " + err.message);
+        }
       });
 
       nextBtn.addEventListener("click", function () {
@@ -800,17 +805,20 @@
         resetToScanner(true);
       });
 
-      // Muat data kandidat saat halaman terbuka
-      window.addEventListener("DOMContentLoaded", function () {
-        if (typeof google !== "undefined" && google.script) {
-          google.script.run
-            .withSuccessHandler(window.renderKandidat)
-            .withFailureHandler(function (err) {
-              const msg = err && err.message ? err.message : "Gagal memuat data Spreadsheet.";
-              candidateListEl.innerHTML = '<div class="text-center py-8 text-error px-4">' + msg + '</div>';
-              showError(msg);
-            })
-            .getKandidat();
+      // Muat daftar kandidat saat halaman terbuka
+      window.addEventListener("DOMContentLoaded", async function () {
+        if (!isApiConfigured()) {
+          showError("URL GAS_API_URL belum diisi pada kode index.html.");
+          return;
+        }
+        try {
+          const response = await fetch(GAS_API_URL + "?action=getKandidat");
+          const data = await response.json();
+          renderKandidat(data);
+        } catch (err) {
+          const msg = "Gagal memuat data kandidat dari Spreadsheet.";
+          candidateListEl.innerHTML = '<div class="text-center py-8 text-error px-4">' + msg + '</div>';
+          showError(msg);
         }
       });
     })();
